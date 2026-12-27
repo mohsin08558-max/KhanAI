@@ -7,7 +7,7 @@ const MODES = {
   nepal: "Focus on Nepal: news, government updates, scholarships and Lok Sewa. Prefer official sources and give dates and deadlines."
 };
 
-const handler = async (req) => {
+export default { async fetch(req) {
   if (req.method === "GET") return json({ url: SB, anon: ANON });
   try {
     const auth = req.headers.get("authorization") || "";
@@ -42,8 +42,7 @@ const handler = async (req) => {
     return json({ text, sources: (g?.groundingChunks || []).flatMap(x => x.web ? [[x.web.uri, x.web.title]] : []), chips: g?.searchEntryPoint?.renderedContent });
   } catch (e) {
     return json({ error: "Server error. Try again." }, 500);
-  }
-};
+   }
+ }
+ };
 
-export const GET = handler;
-export const POST = handler;

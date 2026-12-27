@@ -83,7 +83,8 @@ document.body.parentElement.className = localStorage.getItem("theme") || "";
       $("login").hidden = !!s;
       if (s) setTimeout(load); else { chats = []; cur = null; draw(); }
     });
-  } catch (e) { note("Setup error: check the Netlify environment variables."); }
+} catch (e) { note(e.message); }
+
 })();
 
 async function auth(fn) {

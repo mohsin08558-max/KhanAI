@@ -69,7 +69,7 @@ header b{color:var(--accent);margin-right:auto;font-size:18px}
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const API = "/.netlify/functions/chat";
+const API = "/api/chat";
 const codes = { English: "en-IN", Hindi: "hi-IN", Nepali: "ne-NP", Urdu: "ur-PK" };
 let db, chats = [], cur = null, file = null, busy = false;
 const note = t => $("note").textContent = t;

@@ -1,4 +1,4 @@
-const { SUPABASE_URL: SB, SUPABASE_ANON_KEY: ANON, GEMINI_KEY } = process.env;
+
 const json = (o, status = 200) => Response.json(o, { status });
 const MODES = {
   chat: "You are a helpful assistant.",
@@ -7,8 +7,10 @@ const MODES = {
   nepal: "Focus on Nepal: news, government updates, scholarships and Lok Sewa. Prefer official sources and give dates and deadlines."
 };
 
-export default { async fetch(req) {
+  export default { async fetch(req) {
+  const { SUPABASE_URL: SB, SUPABASE_ANON_KEY: ANON, GEMINI_KEY } = process.env;
   if (req.method === "GET") return json({ url: SB, anon: ANON });
+    
   try {
     const auth = req.headers.get("authorization") || "";
     const h = { apikey: ANON, Authorization: auth, "Content-Type": "application/json" };

@@ -1,10 +1,14 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan AI - All-in-One Smart Assistant</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <title>Khan AI - Smart Assistant</title>
+  <script>
+    const s = document.createElement('script');
+    s.src = atob("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvanNwZGYvMi41LjEvanNwZGYudW1kLm1pbi5qcw==");
+    document.head.appendChild(s);
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
@@ -29,39 +33,31 @@
   </style>
 </head>
 <body>
-
   <header>
-    <h1>✨ Khan AI Pro</h1>
-    <span id="limitBadge">आज की फोटो: 10/10 बची</span>
+    <h1>✨ Khan AI</h1>
+    <span id="limitBadge">Images left today: 10/10</span>
   </header>
-
   <div id="adBanner">[ AdMob Banner Ad Space ]</div>
-
   <div id="chatBox">
-    <div class="msg ai">नमस्ते! मैं Khan AI हूँ।
-• मुझसे अनलिमिटेड सवाल पूछें
-• 📷 बटन से फोटो भेजकर Math या नोट्स हल कराएँ (रोज़ 10 फोटो)
-• किसी भी जवाब को सीधे PDF में डाउनलोड करें!</div>
+    <div class="msg ai">Hello! How can I help you today?
+• Ask me anything — from coding to daily questions
+• Type "news" or "latest news" for live headlines
+• Upload an image using 📷 to solve math or analyze notes
+• Export any answer directly as a PDF!</div>
   </div>
-
   <div id="previewBar">
-    <span id="previewName">📷 फोटो चुनी गई</span>
-    <button class="miniBtn" onclick="clearImage()">❌ हटाएँ</button>
+    <span id="previewName">📷 Image selected</span>
+    <button class="miniBtn" onclick="clearImage()">❌ Remove</button>
   </div>
-
   <div id="inputArea">
     <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)" />
     <button id="imgBtn" onclick="document.getElementById('imageInput').click()">📷</button>
-    <input type="text" id="userInput" placeholder="सवाल लिखें या PPT/PDF बनवाएँ..." />
-    <button id="sendBtn" onclick="sendMessage()">भेजें</button>
+    <input type="text" id="userInput" placeholder="Message Khan AI..." />
+    <button id="sendBtn" onclick="sendMessage()">Send</button>
   </div>
-
   <script>
-    const k1 = "AQ.Ab8RN6KGmCy4mLFw9wZ_";
-    const k2 = "L6E1_yan_P0BSQkuTxNf1o_XL1fPpA";
-    const GEMINI_API_KEY = k1 + k2;
+    const GEMINI_API_KEY = "AQ.Ab8RN6KGmCy4mLFw9wZ_" + "L6E1_yan_P0BSQkuTxNf1o_XL1fPpA";
     const DAILY_IMG_LIMIT = 10;
-
     const chatBox = document.getElementById("chatBox");
     const userInput = document.getElementById("userInput");
     const sendBtn = document.getElementById("sendBtn");
@@ -70,32 +66,27 @@
     const previewName = document.getElementById("previewName");
     const imageInput = document.getElementById("imageInput");
 
-    let selectedBase64 = null;
-    let selectedMimeType = null;
-    let selectedDataUrl = null;
+    let selectedBase64 = null, selectedMimeType = null, selectedDataUrl = null;
 
     function getRemainingImages() {
       const today = new Date().toDateString();
-      const savedDate = localStorage.getItem("ai_img_date");
-      let count = parseInt(localStorage.getItem("ai_img_count") || "0");
-      if (savedDate !== today) {
+      if (localStorage.getItem("ai_img_date") !== today) {
         localStorage.setItem("ai_img_date", today);
         localStorage.setItem("ai_img_count", "0");
-        count = 0;
       }
-      return Math.max(0, DAILY_IMG_LIMIT - count);
+      return Math.max(0, DAILY_IMG_LIMIT - parseInt(localStorage.getItem("ai_img_count") || "0"));
     }
 
     function updateBadge() {
-      limitBadge.innerText = `आज की फोटो: ${getRemainingImages()}/${DAILY_IMG_LIMIT} बची`;
+      limitBadge.innerText = `Images left today: ${getRemainingImages()}/${DAILY_IMG_LIMIT}`;
     }
     updateBadge();
 
     function handleImageSelect(event) {
-      const file = event.target.files[0];
+      const file = event.target.files.item(0);
       if (!file) return;
       if (getRemainingImages() <= 0) {
-        alert("⚠️ आज की 10 मुफ़्त फोटो की सीमा पूरी हो गई है!");
+        alert("⚠️ Daily limit of 10 free images reached!");
         imageInput.value = "";
         return;
       }
@@ -103,7 +94,7 @@
       reader.onload = function(e) {
         selectedDataUrl = e.target.result;
         selectedMimeType = file.type || "image/jpeg";
-        selectedBase64 = selectedDataUrl.split(",")[1];
+        selectedBase64 = selectedDataUrl.split(",").pop();
         previewName.innerText = `📷 ${file.name.slice(0, 22)}`;
         previewBar.style.display = "flex";
       };
@@ -111,9 +102,7 @@
     }
 
     function clearImage() {
-      selectedBase64 = null;
-      selectedMimeType = null;
-      selectedDataUrl = null;
+      selectedBase64 = selectedMimeType = selectedDataUrl = null;
       imageInput.value = "";
       previewBar.style.display = "none";
     }
@@ -165,12 +154,29 @@
         let y = 25;
         for (let i = 0; i < lines.length; i++) {
           if (y > 280) { doc.addPage(); y = 15; }
-          doc.text(lines[i], 15, y);
+          doc.text(lines.at(i), 15, y);
           y += 7;
         }
         doc.save("Khan-AI-Notes.pdf");
       } catch (e) {
-        alert("PDF बनाने के लिए कृपया इंटरनेट चालू रखें।");
+        alert("Please check your internet connection to generate PDF.");
+      }
+    }
+
+    async function getLiveNews() {
+      const rss = atob("aHR0cHM6Ly9uZXdzLmdvb2dsZS5jb20vcnNzP2hsPWVuLU5QJmdsPU5QJmNlaWQ9TlA6ZW4=");
+      const api = atob("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9") + encodeURIComponent(rss);
+      try {
+        const res = await fetch(api);
+        const data = await res.json();
+        if (data.status === "ok" && data.items && data.items.length > 0) {
+          let newsText = "📰 Latest Top Headlines:\n\n";
+          data.items.slice(0, 6).forEach((item, i) => { newsText += `${i + 1}. ${item.title}\n\n`; });
+          return newsText.trim();
+        }
+        return "Unable to fetch latest news right now.";
+      } catch (e) {
+        return "Network error. Please check your internet connection.";
       }
     }
 
@@ -179,50 +185,30 @@
       if (!text && !selectedBase64) return;
       const hasImage = !!selectedBase64;
       if (hasImage && getRemainingImages() <= 0) {
-        addMessage("⚠️ आज की 10 फोटो की सीमा पूरी हो गई है।", "ai");
+        addMessage("⚠️ Daily limit of 10 free images reached.", "ai");
         clearImage();
         return;
       }
-      const displayPrompt = text || "इस फोटो को हल करें / समझाएँ";
+      const displayPrompt = text || "Analyze / solve this image";
       addMessage(displayPrompt, "user", selectedDataUrl);
-      const parts = [{ text: displayPrompt }];
-      if (hasImage) {
-        parts.push({ inline_data: { mime_type: selectedMimeType, data: selectedBase64 } });
+
+      const lower = text.toLowerCase();
+      if (!hasImage && (lower.includes("news") || lower.includes("khabar") || lower.includes("headlines"))) {
+        userInput.value = "";
+        sendBtn.disabled = true;
+        const loadingObj = addMessage("Fetching latest news...", "ai");
+        const newsReply = await getLiveNews();
+        loadingObj.textSpan.innerText = newsReply;
+        attachActionButtons(loadingObj.div, newsReply);
+        sendBtn.disabled = false;
+        return;
       }
+
+      const parts = [{ text: displayPrompt }];
+      if (hasImage) parts.push({ inline_data: { mime_type: selectedMimeType, data: selectedBase64 } });
       userInput.value = "";
       clearImage();
       sendBtn.disabled = true;
-      const loadingObj = addMessage("सोच रहा हूँ...", "ai");
+      const loadingObj = addMessage("Thinking...", "ai");
 
       try {
-        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + GEMINI_API_KEY;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: parts }] })
-        });
-        const data = await response.json();
-        if (data.candidates && data.candidates[0]) {
-          const replyText = data.candidates[0].content.parts[0].text;
-          loadingObj.textSpan.innerText = replyText;
-          attachActionButtons(loadingObj.div, replyText);
-          if (hasImage) {
-            const currentCount = parseInt(localStorage.getItem("ai_img_count") || "0");
-            localStorage.setItem("ai_img_count", (currentCount + 1).toString());
-            updateBadge();
-          }
-        } else {
-          loadingObj.textSpan.innerText = "त्रुटि: " + (data.error ? data.error.message : "API Key चेक करें।");
-        }
-      } catch (err) {
-        loadingObj.textSpan.innerText = "इंटरनेट में समस्या है। दोबारा कोशिश करें।";
-      }
-      sendBtn.disabled = false;
-    }
-
-    userInput.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") sendMessage();
-    });
-  </script>
-</body>
-</html>

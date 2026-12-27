@@ -1,183 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khan AI</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
-    header { background: #1e293b; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
-    header h1 { font-size: 18px; color: #38bdf8; }
-    #limitBadge { background: #334155; padding: 4px 10px; border-radius: 12px; font-size: 12px; color: #fbbf24; }
-    #chatBox { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .msg { max-width: 85%; padding: 12px 14px; border-radius: 14px; line-height: 1.5; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
-    .user { background: #2563eb; color: #fff; align-self: flex-end; }
-    .ai { background: #1e293b; color: #e2e8f0; align-self: flex-start; border: 1px solid #334155; }
-    .msg img { max-width: 100%; border-radius: 8px; margin-bottom: 8px; display: block; }
-    .actionRow { display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #334155; }
-    .miniBtn { background: #334155; color: #e2e8f0; border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
-    #previewBar { background: #1e293b; padding: 8px 14px; display: none; justify-content: space-between; border-top: 1px solid #334155; font-size: 13px; color: #38bdf8; }
-    #inputArea { background: #1e293b; padding: 10px; display: flex; gap: 8px; align-items: center; border-top: 1px solid #334155; }
-    #imgBtn { background: #334155; color: #fff; border: none; border-radius: 50%; width: 42px; height: 42px; font-size: 18px; cursor: pointer; }
-    #userInput { flex: 1; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 20px; padding: 10px 14px; font-size: 15px; outline: none; }
-    #sendBtn { background: #38bdf8; color: #0f172a; border: none; border-radius: 20px; padding: 10px 16px; font-weight: bold; font-size: 15px; cursor: pointer; }
-    #sendBtn:disabled { opacity: 0.5; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>✨ Khan AI</h1>
-    <span id="limitBadge">Images left: 10/10</span>
-  </header>
-  <div id="chatBox">
-    <div class="msg ai">Hello! How can I help you today?
-• Ask me anything
-• Type "news" or "latest news" for live headlines
-• Upload an image using 📷</div>
-  </div>
-  <div id="previewBar">
-    <span id="previewName">📷 Image selected</span>
-    <button class="miniBtn" onclick="clearImage()">❌ Remove</button>
-  </div>
-  <div id="inputArea">
-    <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)" />
-    <button id="imgBtn" onclick="document.getElementById('imageInput').click()">📷</button>
-    <input type="text" id="userInput" placeholder="Message Khan AI..." />
-    <button id="sendBtn" onclick="sendMessage()">Send</button>
-  </div>
-  <script>
-    const API_KEY = "AQ.Ab8RN6KGmCy4mLFw9wZ_" + "L6E1_yan_P0BSQkuTxNf1o_XL1fPpA";
-    const chatBox = document.getElementById("chatBox");
-    const userInput = document.getElementById("userInput");
-    const sendBtn = document.getElementById("sendBtn");
-    const limitBadge = document.getElementById("limitBadge");
-    const previewBar = document.getElementById("previewBar");
-    const previewName = document.getElementById("previewName");
-    const imageInput = document.getElementById("imageInput");
-    let selBase64 = null, selMime = null, selUrl = null;
+const { SUPABASE_URL: SB, SUPABASE_ANON_KEY: ANON, GEMINI_KEY } = process.env;
+const json = (o, status = 200) => Response.json(o, { status });
+const MODES = {
+  chat: "You are a helpful assistant.",
+  code: "You are a coding assistant for HTML, CSS, JavaScript, C and Python. Give working code and short explanations.",
+  study: "You are a tutor for Mathematics, Physics, Chemistry and Civil Engineering. Solve step by step and check the result.",
+  nepal: "Focus on Nepal: news, government updates, scholarships and Lok Sewa. Prefer official sources and give dates and deadlines."
+};
 
-    function getRem() {
-      const d = new Date().toDateString();
-      if (localStorage.getItem("ai_d") !== d) {
-        localStorage.setItem("ai_d", d);
-        localStorage.setItem("ai_c", "0");
-      }
-      return Math.max(0, 10 - parseInt(localStorage.getItem("ai_c") || "0"));
-    }
-    function updBadge() { limitBadge.innerText = "Images left: " + getRem() + "/10"; }
-    updBadge();
+export default async (req) => {
+  // Public settings only (the anon key is safe to expose because of RLS)
+  if (req.method === "GET") return json({ url: SB, anon: ANON });
+  try {
+    const auth = req.headers.get("authorization") || "";
+    const h = { apikey: ANON, Authorization: auth, "Content-Type": "application/json" };
+    if (!(await fetch(`${SB}/auth/v1/user`, { headers: h })).ok) return json({ error: "Please log in again." }, 401);
 
-    function handleImageSelect(e) {
-      const f = e.target.files.item(0);
-      if (!f) return;
-      if (getRem() <= 0) { alert("Daily 10 image limit reached!"); imageInput.value = ""; return; }
-      const r = new FileReader();
-      r.onload = function(ev) {
-        selUrl = ev.target.result;
-        selMime = f.type || "image/jpeg";
-        selBase64 = selUrl.split(",").pop();
-        previewName.innerText = "📷 " + f.name.slice(0, 20);
-        previewBar.style.display = "flex";
-      };
-      r.readAsDataURL(f);
-    }
+    const raw = await req.text();
+    if (raw.length > 5e6) return json({ error: "File is too large (max 3 MB)." }, 413);
+    const { history, mode, lang, file } = JSON.parse(raw);
 
-    function clearImage() {
-      selBase64 = selMime = selUrl = null;
-      imageInput.value = "";
-      previewBar.style.display = "none";
-    }
+    const limit = await fetch(`${SB}/rest/v1/rpc/use_quota`, { method: "POST", headers: h, body: "{}" });
+    if (!limit.ok) return json({ error: "Database setup is incomplete." }, 500);
+    if (!(await limit.json())) return json({ error: "Limit reached (5 per minute, 50 per day). Try later." }, 429);
 
-    function addMsg(text, sender, img = null) {
-      const div = document.createElement("div");
-      div.className = "msg " + sender;
-      if (img) { const i = document.createElement("img"); i.src = img; div.appendChild(i); }
-      const span = document.createElement("div");
-      span.innerText = text;
-      div.appendChild(span);
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return { div, span };
-    }
+    const contents = history.slice(-10).map(m => ({ role: m.r === "user" ? "user" : "model", parts: [{ text: String(m.t).slice(0, 8000) }] }));
+    if (file) contents.at(-1).parts.push({ inline_data: { mime_type: file.mime, data: file.data } });
 
-    function addCopyBtn(div, text) {
-      const row = document.createElement("div");
-      row.className = "actionRow";
-      const btn = document.createElement("button");
-      btn.className = "miniBtn";
-      btn.innerText = "📋 Copy";
-      btn.onclick = () => { navigator.clipboard.writeText(text); btn.innerText = "✅ Copied!"; setTimeout(() => btn.innerText = "📋 Copy", 1500); };
-      row.appendChild(btn);
-      div.appendChild(row);
-    }
-
-    async function fetchNews() {
-      const rss = atob("aHR0cHM6Ly9uZXdzLmdvb2dsZS5jb20vcnNzP2hsPWVuLU5QJmdsPU5QJmNlaWQ9TlA6ZW4=");
-      const api = atob("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9") + encodeURIComponent(rss);
-      try {
-        const res = await fetch(api);
-        const data = await res.json();
-        if (data.status === "ok" && data.items && data.items.length > 0) {
-          let out = "📰 Latest Top Headlines:\n\n";
-          data.items.slice(0, 6).forEach((item, idx) => { out += (idx + 1) + ". " + item.title + "\n\n"; });
-          return out.trim();
-        }
-        return "Unable to load news right now.";
-      } catch (e) { return "Network error while fetching news."; }
-    }
-
-    async function sendMessage() {
-      const text = userInput.value.trim();
-      if (!text && !selBase64) return;
-      const hasImg = !!selBase64;
-      const prompt = text || "Analyze this image";
-      addMsg(prompt, "user", selUrl);
-
-      const low = text.toLowerCase();
-      if (!hasImg && (low.includes("news") || low.includes("khabar") || low.includes("headlines"))) {
-        userInput.value = "";
-        sendBtn.disabled = true;
-        const load = addMsg("Fetching latest news...", "ai");
-        const news = await fetchNews();
-        load.span.innerText = news;
-        addCopyBtn(load.div, news);
-        sendBtn.disabled = false;
-        return;
-      }
-
-      const parts = [{ text: prompt }];
-      if (hasImg) parts.push({ inline_data: { mime_type: selMime, data: selBase64 } });
-      userInput.value = "";
-      clearImage();
-      sendBtn.disabled = true;
-      const load = addMsg("Thinking...", "ai");
-
-      try {
-        const url = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmk=") + "-3.5-flash-lite:generateContent?key=" + API_KEY;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: parts }] })
-        });
-        const data = await res.json();
-        const cand = data.candidates && data.candidates.at(0);
-        const part = cand && cand.content.parts.at(0);
-        if (part && part.text) {
-          load.span.innerText = part.text;
-          addCopyBtn(load.div, part.text);
-          if (hasImg) {
-            localStorage.setItem("ai_c", (parseInt(localStorage.getItem("ai_c") || "0") + 1).toString());
-            updBadge();
-          }
-        } else {
-          load.span.innerText = "Error: " + (data.error ? data.error.message : "Check API Key.");
-        }
-      } catch (e) { load.span.innerText = "Connection error. Try again."; }
-      sendBtn.disabled = false;
-    }
-
-    userInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
-  </script>
-</body>
-</html>
+    const today = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu", dateStyle: "long" });
+    const system = `${MODES[mode] || MODES.chat} Today is ${today}. Reply in ${["English", "Hindi", "Nepali", "Urdu"].includes(lang) ? lang : "the user's language"}. Use search results for current facts. Never invent facts or links.`;
+    const ask = (model, search) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, ...(search && { tools: [{ google_search: {} }] }) })
+    });
+    let res = await ask("gemini-2.5-flash-lite", true);
+    if (!res.ok) res = await ask("gemini-3.5-flash-lite", false);
+    const data = await res.json();
+    const c = data.candidates?.[0];
+    const text = (c?.content?.parts || []).map(p => p.text || "").join("");
+    if (!text) return json({ error: data.error?.message || "No answer. Try again." }, 502);
+    const g = c.groundingMetadata;
+    return json({ text, sources: (g?.groundingChunks || []).flatMap(x => x.web ? [[x.web.uri, x.web.title]] : []), chips: g?.searchEntryPoint?.renderedContent });
+  } catch (e) {
+    return json({ error: "Server error. Try again." }, 500);
+  }
+};

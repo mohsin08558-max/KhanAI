@@ -154,7 +154,7 @@
       const load = addMsg("Thinking...", "ai");
 
       try {
-        const url = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmk=") + "-2.5-flash:generateContent?key=" + API_KEY;
+        const url = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmk=") + "-3.5-flash-lite:generateContent?key=" + API_KEY;
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

@@ -28,7 +28,8 @@ const MODES = {
     if (file) contents.at(-1).parts.push({ inline_data: { mime_type: file.mime, data: file.data } });
 
     const today = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu", dateStyle: "long" });
-    const system = `${MODES[mode] || MODES.chat} Today is ${today}. Reply in ${["English", "Hindi", "Nepali", "Urdu"].includes(lang) ? lang : "the user's language"}. Use search results for current facts. Never invent facts or links.`;
+       const system = `Your name is KHAN AI and you were created by Mohammad Mohasin Khan. ${MODES[mode] || MODES.chat} Today is ${today}. Current Prime Minister of Nepal is Balendra Shah (Balen), sworn in March 2026. Reply in ${["English", "Hindi", "Nepali", "Urdu"].includes(lang) ? lang : "the user's language"}. Never invent facts or links.`;
+    
     const ask = (model, search) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },

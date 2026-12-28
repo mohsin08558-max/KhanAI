@@ -36,7 +36,9 @@ const MODES = {
     });
      let res = await ask("gemini-3.5-flash-lite", true);
 
-    if (!res.ok) res = await ask("gemini-3.5-flash", true);
+    
+if (!res.ok) res = await ask("gemma-3-27b-it", false);
+
 
     const data = await res.json();
     const c = data.candidates?.[0];

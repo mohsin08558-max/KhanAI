@@ -36,8 +36,9 @@ const MODES = {
     });
      let res = await ask("gemini-3.5-flash-lite", true);
 
+if (!res.ok) res = await ask("gemini-3.1-flash-lite", false);
     
-if (!res.ok) res = await ask("gemini-3.8-flash", false);
+if (!res.ok) res = await ask("gemini-3.6-flash", false);
 
 
     const data = await res.json();

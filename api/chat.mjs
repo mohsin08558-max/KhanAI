@@ -37,7 +37,7 @@ const MODES = {
      let res = await ask("gemini-3.5-flash-lite", true);
 
     
-if (!res.ok) res = await ask("gemma-3-27b-it", false);
+if (!res.ok) res = await ask("gemini-3.8-flash", false);
 
 
     const data = await res.json();

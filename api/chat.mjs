@@ -34,8 +34,10 @@ const MODES = {
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, ...(search && { tools: [{ google_search: {} }] }) })
     });
-   let res = await ask("gemini-3.5-flash-lite", true);
-    if (!res.ok) res = await ask("gemini-3.5-flash-lite", false);
+     let res = await ask("gemini-3.5-flash-lite", true);
+
+    if (!res.ok) res = await ask("gemini-3.5-flash", true);
+
     const data = await res.json();
     const c = data.candidates?.[0];
     const text = (c?.content?.parts || []).map(p => p.text || "").join("");

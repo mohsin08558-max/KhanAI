@@ -146,7 +146,7 @@ function show(m) {
       a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "🔗 " + title; a.style.display = "block";
       d.append(a);
     });
-    if (!m.s?.length) d.append("⚠️ No live sources used.");
+    
     if (m.c) { const h = document.createElement("div"); h.attachShadow({ mode: "open" }).innerHTML = m.c; d.append(h); }
     d.append(document.createElement("br"),
       btn("📋 Copy", () => navigator.clipboard.writeText(m.t)),
